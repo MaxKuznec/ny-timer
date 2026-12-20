@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Таймер до Нового года</title>
+  <style>
+    :root {
+      --bg: #0f141a;
+      --card: #182029;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #4ea8de;
+      --border: #263241;
+      --ok: #3fb950;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 24px;
+    }
+    .panel {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    h1 { margin: 0 0 16px; font-size: 1.25rem; font-weight: 600; }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 150px;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input, select, button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    .sound-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .sound-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    button {
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 7px 12px;
+    }
+    button:hover { border-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 8px;
+      text-align: center;
+    }
+    .num {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .status {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: var(--ok);
+      min-height: 1.2em;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1 id="title">До Нового 2027 года</h1>
+
+    <div class="controls">
+      <input id="labelInput" type="text" placeholder="Название отсчёта" />
+      <select id="tzSelect">
+        <option value="+00:00">GMT (UTC+0)</option>
+        <option value="+03:00">Москва (UTC+3)</option>
+        <option value="+07:00">Красноярск (UTC+7)</option>
+        <option value="-05:00">New York (UTC-5)</option>
+      </select>
+    </div>
+
+    <div class="sound-row">
+      <label class="sound-toggle">
+        <input id="soundCheckbox" type="checkbox" checked />
+        Звуковой сигнал в полночь
+      </label>
+      <button id="testSoundBtn" type="button">Проверить звук</button>
+    </div>
+
+    <div class="grid">
+      <div class="box"><div class="num" id="d">0</div><div class="lbl">дней</div></div>
+      <div class="box"><div class="num" id="h">00</div><div class="lbl">часов</div></div>
+      <div class="box"><div class="num" id="m">00</div><div class="lbl">минут</div></div>
+      <div class="box"><div class="num" id="s">00</div><div class="lbl">секунд</div></div>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "ny_timer_settings_v1";
+
+    const titleEl = document.getElementById("title");
+    const labelInput = document.getElementById("labelInput");
+    const tzSelect = document.getElementById("tzSelect");
+    const soundCheckbox = document.getElementById("soundCheckbox");
+    const testSoundBtn = document.getElementById("testSoundBtn");
+    const statusEl = document.getElementById("status");
+    const dEl = document.getElementById("d");
+    const hEl = document.getElementById("h");
+    const mEl = document.getElementById("m");
+    const sEl = document.getElementById("s");
+
+    let audioCtx = null;
+    let alarmPlayedFor = null;
+
+    function loadSettings() {
+      const defaults = {
+        label: "До Нового 2027 года",
+        tz: "+00:00",
+        sound: true
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        return { ...defaults, ...saved };
+      } catch {
+        return defaults;
+      }
+    }
+
+    function saveSettings() {
+      const data = {
+        label: labelInput.value,
+        tz: tzSelect.value,
+        sound: soundCheckbox.checked
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playChime() {
+      unlockAudio();
+      if (!audioCtx) return;
+
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      const now = audioCtx.currentTime;
+
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + i * 0.22);
+
+        gain.gain.setValueAtTime(0.0001, now + i * 0.22);
+        gain.gain.exponentialRampToValueAtTime(0.2, now + i * 0.22 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.22 + 0.55);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.22);
+        osc.stop(now + i * 0.22 + 0.6);
+      });
+    }
+
+    function applyTitle() {
+      titleEl.textContent = labelInput.value.trim() || "Обратный отсчёт";
+    }
+
+    function tick() {
+      const tz = tzSelect.value;
+      const targetStr = `2027-01-01T00:00:00${tz}`;
+      const diff = new Date(targetStr) - new Date();
+
+      if (diff <= 0) {
+        dEl.textContent = "0";
+        hEl.textContent = "00";
+        mEl.textContent = "00";
+        sEl.textContent = "00";
+        statusEl.textContent = "С Новым 2027 годом!";
+
+        if (soundCheckbox.checked && alarmPlayedFor !== targetStr) {
+          alarmPlayedFor = targetStr;
+          playChime();
+        }
+        return;
+      }
+
+      statusEl.textContent = "";
+      const sec = Math.floor(diff / 1000);
+      dEl.textContent = Math.floor(sec / 86400);
+      hEl.textContent = String(Math.floor((sec % 86400) / 3600)).padStart(2, "0");
+      mEl.textContent = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      sEl.textContent = String(sec % 60).padStart(2, "0");
+    }
+
+    const initial = loadSettings();
+    labelInput.value = initial.label;
+    tzSelect.value = initial.tz;
+    soundCheckbox.checked = initial.sound;
+    applyTitle();
+
+    labelInput.addEventListener("input", () => {
+      applyTitle();
+      saveSettings();
+    });
+
+    tzSelect.addEventListener("change", () => {
+      alarmPlayedFor = null;
+      saveSettings();
+      tick();
+    });
+
+    soundCheckbox.addEventListener("change", () => {
+      unlockAudio();
+      saveSettings();
+    });
+
+    testSoundBtn.addEventListener("click", () => {
+      playChime();
+    });
+
+    document.addEventListener("pointerdown", unlockAudio, { once: true });
+
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
