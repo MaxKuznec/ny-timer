@@ -3,136 +3,390 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Таймер до Нового года</title>
+  <title>Таймер до Нового года 🎄</title>
   <style>
     :root {
-      --bg: #0f141a;
-      --card: #182029;
-      --text: #e6edf3;
-      --muted: #8b9bb0;
-      --accent: #4ea8de;
-      --border: #263241;
-      --ok: #3fb950;
+      --bg-gradient: radial-gradient(circle at center, #0d1b2a 0%, #050a12 100%);
+      --card: rgba(15, 23, 42, 0.75);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --text: #ffffff;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.4);
+      --gold: #f59e0b;
+      --gold-glow: rgba(245, 158, 11, 0.4);
+      --red: #ef4444;
     }
     * { box-sizing: border-box; }
-    body {
+    
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
       min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: var(--bg);
+      background: var(--bg-gradient);
       color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
     }
+
+    /* Фоновый холст со снегом */
+    #snowCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Гирлянда */
+    .lights {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 20px;
+      z-index: 3;
+      display: flex;
+      justify-content: space-around;
+      pointer-events: none;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .lights li {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      animation: flash 1.5s infinite ease-in-out;
+    }
+    .lights li:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 10px #ef4444; animation-delay: 0s; }
+    .lights li:nth-child(4n+2) { background: #34d399; box-shadow: 0 0 10px #34d399; animation-delay: 0.3s; }
+    .lights li:nth-child(4n+3) { background: #f59e0b; box-shadow: 0 0 10px #f59e0b; animation-delay: 0.6s; }
+    .lights li:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; animation-delay: 0.9s; }
+
+    @keyframes flash {
+      0%, 100% { opacity: 0.3; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.1); box-shadow: 0 0 16px currentColor; }
+    }
+
+    /* Декоративные ветви/шары сверху */
+    .decor-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 120px;
+      background: radial-gradient(ellipse at top, rgba(16, 185, 129, 0.2) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Основной контент */
+    .container {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
     .panel {
       width: 100%;
-      max-width: 560px;
+      max-width: 520px;
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), 0 0 30px rgba(56, 189, 248, 0.15);
+      animation: fadeIn 0.8s ease-out;
     }
-    h1 { margin: 0 0 16px; font-size: 1.25rem; font-weight: 600; }
-    .controls {
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .title-wrapper {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.6rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff 30%, #93c5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+    .subtitle-badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--gold);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    /* Настройки */
+    .settings-grid {
       display: grid;
-      grid-template-columns: 1fr 150px;
-      gap: 10px;
-      margin-bottom: 12px;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
     }
-    input, select, button {
-      background: var(--bg);
+
+    input, select {
+      background: rgba(10, 15, 26, 0.7);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.95rem;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: all 0.2s ease;
+      width: 100%;
     }
-    .sound-row {
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    /* Музыкальный блок */
+    .music-box {
+      background: rgba(10, 15, 26, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 20px;
+    }
+    .music-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .music-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .play-btn {
+      background: var(--gold);
+      border: none;
+      color: #050a12;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 20px;
-      font-size: 0.9rem;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px var(--gold-glow);
+    }
+    .play-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px var(--gold);
+    }
+    .music-select {
+      flex-grow: 1;
+    }
+    .vol-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.8rem;
       color: var(--muted);
+    }
+    .vol-slider {
+      flex-grow: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    /* Сетка таймера */
+    .timer-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .box {
+      background: rgba(10, 15, 26, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 16px 8px;
+      text-align: center;
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.02);
+      transition: transform 0.2s;
+    }
+    .box:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+    .num {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-shadow: 0 0 12px var(--accent-glow);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .lbl {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-weight: 600;
+    }
+
+    /* Нижние опции */
+    .footer-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 14px;
     }
     .sound-toggle {
       display: flex;
       align-items: center;
       gap: 8px;
       cursor: pointer;
-      color: var(--text);
+      user-select: none;
     }
-    button {
+    .sound-toggle input {
+      width: auto;
       cursor: pointer;
-      font-size: 0.85rem;
-      padding: 7px 12px;
     }
-    button:hover { border-color: var(--accent); }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
+    .test-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
     }
-    .box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 8px;
-      text-align: center;
+    .test-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--accent);
     }
-    .num {
-      font-size: 1.8rem;
-      font-weight: 700;
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-    }
-    .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
     .status {
       margin-top: 14px;
-      font-size: 0.85rem;
-      color: var(--ok);
-      min-height: 1.2em;
+      font-size: 0.9rem;
+      color: #34d399;
+      min-height: 1.4em;
       text-align: center;
+      font-weight: 600;
+      text-shadow: 0 0 10px rgba(52, 211, 153, 0.4);
+    }
+
+    /* Мобильная адаптация */
+    @media (max-width: 480px) {
+      .panel { padding: 20px 16px; }
+      h1 { font-size: 1.35rem; }
+      .num { font-size: 1.7rem; }
+      .lbl { font-size: 0.65rem; }
+      .settings-grid { grid-template-columns: 1fr; gap: 8px; }
     }
   </style>
 </head>
 <body>
-  <div class="panel">
-    <h1 id="title">До Нового 2027 года</h1>
+  <canvas id="snowCanvas"></canvas>
+  <div class="decor-header"></div>
+  <ul class="lights" id="lights"></ul>
 
-    <div class="controls">
-      <input id="labelInput" type="text" placeholder="Название отсчёта" />
-      <select id="tzSelect">
-        <option value="+00:00">GMT (UTC+0)</option>
-        <option value="+03:00">Москва (UTC+3)</option>
-        <option value="+07:00">Красноярск (UTC+7)</option>
-        <option value="-05:00">New York (UTC-5)</option>
-      </select>
+  <div class="container">
+    <div class="panel">
+      <div class="title-wrapper">
+        <h1 id="title">До Нового 2027 года</h1>
+        <span class="subtitle-badge">🎄 С Наступающим! ✨</span>
+      </div>
+
+      <div class="settings-grid">
+        <input id="labelInput" type="text" placeholder="Заголовок таймера" />
+        <select id="tzSelect">
+          <option value="+03:00">Москва (UTC+3)</option>
+          <option value="+00:00">GMT (UTC+0)</option>
+          <option value="+07:00">Красноярск (UTC+7)</option>
+          <option value="-05:00">New York (UTC-5)</option>
+        </select>
+      </div>
+
+      <div class="music-box">
+        <div class="music-header">
+          <span>🎵 Новогодняя музыка</span>
+          <span id="track-status">остановлено</span>
+        </div>
+        <div class="music-controls">
+          <button id="playBtn" class="play-btn" title="Воспроизвести / Пауза">▶</button>
+          <select id="musicSelect" class="music-select">
+            <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3">🎄 Новогодний камин (Уютный Lo-Fi)</option>
+            <option value="https://assets.mixkit.co/music/preview/mixkit-christmas-village-1358.mp3">🔔 Christmas Village (Сказочная)</option>
+            <option value="https://assets.mixkit.co/music/preview/mixkit-we-wish-you-a-merry-christmas-1360.mp3">❄️ We Wish You a Merry Christmas</option>
+            <option value="https://assets.mixkit.co/music/preview/mixkit-jingle-bells-1351.mp3">🛷 Jingle Bells (Классика)</option>
+          </select>
+        </div>
+        <div class="vol-container">
+          <span>🔈</span>
+          <input type="range" id="volSlider" class="vol-slider" min="0" max="1" step="0.05" value="0.5" />
+          <span>🔊</span>
+        </div>
+      </div>
+
+      <div class="timer-grid">
+        <div class="box"><div class="num" id="d">0</div><div class="lbl">дней</div></div>
+        <div class="box"><div class="num" id="h">00</div><div class="lbl">часов</div></div>
+        <div class="box"><div class="num" id="m">00</div><div class="lbl">минут</div></div>
+        <div class="box"><div class="num" id="s">00</div><div class="lbl">секунд</div></div>
+      </div>
+
+      <div class="footer-options">
+        <label class="sound-toggle">
+          <input id="soundCheckbox" type="checkbox" checked />
+          <span>Бой курантов в 00:00</span>
+        </label>
+        <button id="testSoundBtn" class="test-btn" type="button">Проверить звук</button>
+      </div>
+
+      <div class="status" id="status"></div>
     </div>
-
-    <div class="sound-row">
-      <label class="sound-toggle">
-        <input id="soundCheckbox" type="checkbox" checked />
-        Звуковой сигнал в полночь
-      </label>
-      <button id="testSoundBtn" type="button">Проверить звук</button>
-    </div>
-
-    <div class="grid">
-      <div class="box"><div class="num" id="d">0</div><div class="lbl">дней</div></div>
-      <div class="box"><div class="num" id="h">00</div><div class="lbl">часов</div></div>
-      <div class="box"><div class="num" id="m">00</div><div class="lbl">минут</div></div>
-      <div class="box"><div class="num" id="s">00</div><div class="lbl">секунд</div></div>
-    </div>
-
-    <div class="status" id="status"></div>
   </div>
 
-  <script>
-    const STORAGE_KEY = "ny_timer_settings_v1";
+  <audio id="bgAudio" loop preload="auto"></audio>
 
+  <script>
+    const STORAGE_KEY = "ny_timer_settings_v2";
+
+    // Элементы
     const titleEl = document.getElementById("title");
     const labelInput = document.getElementById("labelInput");
     const tzSelect = document.getElementById("tzSelect");
@@ -144,14 +398,86 @@
     const mEl = document.getElementById("m");
     const sEl = document.getElementById("s");
 
+    const bgAudio = document.getElementById("bgAudio");
+    const playBtn = document.getElementById("playBtn");
+    const musicSelect = document.getElementById("musicSelect");
+    const volSlider = document.getElementById("volSlider");
+    const trackStatus = document.getElementById("track-status");
+
     let audioCtx = null;
     let alarmPlayedFor = null;
 
+    // Генерация гирлянды
+    const lightsContainer = document.getElementById("lights");
+    const lightsCount = Math.floor(window.innerWidth / 25);
+    for (let i = 0; i < lightsCount; i++) {
+      const li = document.createElement("li");
+      lightsContainer.appendChild(li);
+    }
+
+    // Снегопад на Canvas
+    const canvas = document.getElementById("snowCanvas");
+    const ctx = canvas.getContext("2d");
+    let flakes = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    class Flake {
+      constructor() {
+        this.reset();
+        this.y = Math.random() * canvas.height;
+      }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = -10;
+        this.r = Math.random() * 2.5 + 0.8;
+        this.speed = Math.random() * 1.2 + 0.5;
+        this.swing = Math.random() * 0.8;
+        this.swingSpeed = Math.random() * 0.02 + 0.01;
+        this.opacity = Math.random() * 0.6 + 0.4;
+      }
+      update() {
+        this.y += this.speed;
+        this.x += Math.sin(this.y * this.swingSpeed) * this.swing;
+        if (this.y > canvas.height + 10) this.reset();
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+        ctx.shadowBlur = this.r * 1.5;
+        ctx.shadowColor = "rgba(255, 255, 255, 0.8)";
+        ctx.fill();
+      }
+    }
+
+    const flakeCount = Math.min(110, Math.floor(window.innerWidth / 10));
+    for (let i = 0; i < flakeCount; i++) flakes.push(new Flake());
+
+    function animateSnow() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.shadowBlur = 0;
+      flakes.forEach(f => {
+        f.update();
+        f.draw();
+      });
+      requestAnimationFrame(animateSnow);
+    }
+    animateSnow();
+
+    // Загрузка и сохранение настроек
     function loadSettings() {
       const defaults = {
         label: "До Нового 2027 года",
-        tz: "+00:00",
-        sound: true
+        tz: "+03:00",
+        sound: true,
+        musicUrl: musicSelect.value,
+        vol: 0.5
       };
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
@@ -165,49 +491,137 @@
       const data = {
         label: labelInput.value,
         tz: tzSelect.value,
-        sound: soundCheckbox.checked
+        sound: soundCheckbox.checked,
+        musicUrl: musicSelect.value,
+        vol: volSlider.value
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     }
 
+    // Аудиосистема и звук
     function unlockAudio() {
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (Ctx) audioCtx = new Ctx();
       }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
     }
 
-    function playChime() {
+    // Мелодичные куранты
+    function playChimes() {
       unlockAudio();
       if (!audioCtx) return;
-
-      const notes = [523.25, 659.25, 783.99, 1046.5];
       const now = audioCtx.currentTime;
 
-      notes.forEach((freq, i) => {
+      // Торжественный перезвон колокольчиков
+      const sequence = [
+        { f: 523.25, t: 0.0 },  // C5
+        { f: 659.25, t: 0.3 },  // E5
+        { f: 587.33, t: 0.6 },  // D5
+        { f: 392.00, t: 0.9 },  // G4
+        { f: 523.25, t: 1.3 },  // C5
+        { f: 587.33, t: 1.6 },  // D5
+        { f: 659.25, t: 1.9 },  // E5
+        { f: 523.25, t: 2.2 },  // C5
+        { f: 783.99, t: 2.7 },  // G5
+        { f: 783.99, t: 3.2 }   // G5 торжественный финальный
+      ];
+
+      sequence.forEach(({ f, t }) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + i * 0.22);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, now + t);
 
-        gain.gain.setValueAtTime(0.0001, now + i * 0.22);
-        gain.gain.exponentialRampToValueAtTime(0.2, now + i * 0.22 + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.22 + 0.55);
+        gain.gain.setValueAtTime(0.0001, now + t);
+        gain.gain.exponentialRampToValueAtTime(0.25, now + t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.7);
 
         osc.connect(gain);
         gain.connect(audioCtx.destination);
-        osc.start(now + i * 0.22);
-        osc.stop(now + i * 0.22 + 0.6);
+        osc.start(now + t);
+        osc.stop(now + t + 0.8);
       });
     }
 
-    function applyTitle() {
-      titleEl.textContent = labelInput.value.trim() || "Обратный отсчёт";
+    // Управление музыкой
+    function toggleMusic() {
+      if (bgAudio.paused) {
+        bgAudio.play()
+          .then(() => {
+            playBtn.textContent = "⏸";
+            trackStatus.textContent = "играет";
+          })
+          .catch(() => {
+            trackStatus.textContent = "нужен клик";
+          });
+      } else {
+        bgAudio.pause();
+        playBtn.textContent = "▶";
+        trackStatus.textContent = "пауза";
+      }
     }
 
+    function changeTrack() {
+      const wasPlaying = !bgAudio.paused;
+      bgAudio.src = musicSelect.value;
+      bgAudio.load();
+      if (wasPlaying) {
+        bgAudio.play()
+          .then(() => {
+            playBtn.textContent = "⏸";
+            trackStatus.textContent = "играет";
+          })
+          .catch(() => {
+            playBtn.textContent = "▶";
+            trackStatus.textContent = "пауза";
+          });
+      }
+    }
+
+    // Инициализация
+    const initial = loadSettings();
+    labelInput.value = initial.label;
+    tzSelect.value = initial.tz;
+    soundCheckbox.checked = initial.sound;
+    musicSelect.value = initial.musicUrl;
+    volSlider.value = initial.vol;
+
+    bgAudio.src = musicSelect.value;
+    bgAudio.volume = volSlider.value;
+
+    function updateTitle() {
+      titleEl.textContent = labelInput.value.trim() || "Обратный отсчёт";
+    }
+    updateTitle();
+
+    // Обработчики
+    labelInput.addEventListener("input", () => { updateTitle(); saveSettings(); });
+    tzSelect.addEventListener("change", () => { alarmPlayedFor = null; saveSettings(); tick(); });
+    soundCheckbox.addEventListener("change", () => { unlockAudio(); saveSettings(); });
+    
+    volSlider.addEventListener("input", () => {
+      bgAudio.volume = volSlider.value;
+      saveSettings();
+    });
+
+    musicSelect.addEventListener("change", () => {
+      changeTrack();
+      saveSettings();
+    });
+
+    playBtn.addEventListener("click", () => {
+      unlockAudio();
+      toggleMusic();
+    });
+
+    testSoundBtn.addEventListener("click", () => {
+      playChimes();
+    });
+
+    document.addEventListener("pointerdown", unlockAudio, { once: true });
+
+    // Таймер
     function tick() {
       const tz = tzSelect.value;
       const targetStr = `2027-01-01T00:00:00${tz}`;
@@ -218,11 +632,11 @@
         hEl.textContent = "00";
         mEl.textContent = "00";
         sEl.textContent = "00";
-        statusEl.textContent = "С Новым 2027 годом!";
+        statusEl.textContent = "🎉 С Новым 2027 годом! Счастья и радости! 🎇";
 
         if (soundCheckbox.checked && alarmPlayedFor !== targetStr) {
           alarmPlayedFor = targetStr;
-          playChime();
+          playChimes();
         }
         return;
       }
@@ -234,34 +648,6 @@
       mEl.textContent = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
       sEl.textContent = String(sec % 60).padStart(2, "0");
     }
-
-    const initial = loadSettings();
-    labelInput.value = initial.label;
-    tzSelect.value = initial.tz;
-    soundCheckbox.checked = initial.sound;
-    applyTitle();
-
-    labelInput.addEventListener("input", () => {
-      applyTitle();
-      saveSettings();
-    });
-
-    tzSelect.addEventListener("change", () => {
-      alarmPlayedFor = null;
-      saveSettings();
-      tick();
-    });
-
-    soundCheckbox.addEventListener("change", () => {
-      unlockAudio();
-      saveSettings();
-    });
-
-    testSoundBtn.addEventListener("click", () => {
-      playChime();
-    });
-
-    document.addEventListener("pointerdown", unlockAudio, { once: true });
 
     tick();
     setInterval(tick, 1000);
